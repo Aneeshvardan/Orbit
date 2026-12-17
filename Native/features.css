@@ -1,0 +1,26 @@
+#preferences,#screenBox,#callBanner{background:#101e2b;border:1px solid #314559;border-radius:14px;padding:16px;margin:14px 0;color:#d9e4f2;font-size:14px}
+#preferences fieldset{border:0;border-top:1px solid #2c4050;padding:14px 0 0;margin:22px 0 0;min-width:0}
+#preferences legend{color:#90ead7;padding:0 10px 0 0;font-size:15px}
+#preferences label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+#preferences p,#screenBox p{margin:10px 0;line-height:1.5}
+#preferences .row,#newActions{margin:12px 0}
+#preferences textarea,#screenResult{box-sizing:border-box;width:100%;background:#09111b;border:1px solid #30465a;border-radius:10px;padding:12px;color:#d9e9f2;font:inherit;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap;max-height:260px;overflow:auto}
+#callBanner,#preferences #profileMessage{color:#ffd798}
+#preferences input[type=checkbox]{accent-color:#89f2dd;width:17px;height:17px}
+#newActions button{flex:1}
+:root{--accent:#89f2dd}
+:root[data-color=iris]{--accent:#c4b5fd}
+:root[data-color=sun]{--accent:#ffbd93}
+button[aria-pressed=true],button.accent{background:var(--accent)}
+#state,small,#reply,#preferences legend{color:var(--accent)}
+#setup{background:linear-gradient(145deg,#16293b,#0c131f 58%);color:#f3f6ff;width:min(465px,94vw);border:1px solid #345065;border-radius:24px;padding:0;box-shadow:0 30px 95px #0009;text-align:left}
+#setup::backdrop{background:#040912da;backdrop-filter:blur(9px)}
+.setupInner{padding:28px}
+#setup h2{font-size:31px;letter-spacing:-1px;margin:12px 0}
+#setup p{font-size:14px;margin:10px 0 15px}
+#setup label{display:block;margin:15px 0 7px}
+#setup label span{color:#acc0cf}
+#setup select,#profileName,#applyProfile{width:100%;padding:12px;font-size:15px}
+#setup .speechChoice{margin:20px 0}
+#setup input[type=checkbox]{accent-color:var(--accent)}
+#setup p:last-child{font-size:12px;margin-bottom:0}

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIconFile</key><string>Orbit.icns</string>
+<key>CFBundleName</key><string>Orbit Preview</string>
+<key>CFBundleDisplayName</key><string>Orbit Preview</string>
+<key>CFBundleIdentifier</key><string>app.orbitdesktop.preview</string>
+<key>CFBundleExecutable</key><string>Orbit</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.5</string>
+<key>CFBundleVersion</key><string>8</string>
+<key>LSMinimumSystemVersion</key><string>26.0</string>
+<key>LSUIElement</key><true/>
+<key>NSMicrophoneUsageDescription</key><string>Orbit listens for “Orbit” and follow-up commands on this Mac. Pause listening from its menu bar.</string>
+<key>NSSpeechRecognitionUsageDescription</key><string>Orbit uses on-device speech recognition only, without a cloud fallback.</string>
+<key>NSRemindersFullAccessUsageDescription</key><string>Orbit schedules alerts for reminders you approve.</string>
+<key>NSAppleEventsUsageDescription</key><string>Send music playback commands you confirm to Music or Spotify.</string>
+<key>NSCalendarsFullAccessUsageDescription</key><string>Read today’s calendar events for the briefing you enable or request. Orbit does not edit events.</string>
+</dict></plist>

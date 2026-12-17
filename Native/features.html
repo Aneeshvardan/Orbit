@@ -1,0 +1,30 @@
+<div id="callBanner" hidden role="status"></div>
+<div class="row" id="newActions"><button id="briefNow">Morning briefing</button><button id="screenNow">Read screen once</button><button id="showPreferences">Assistant settings</button></div>
+<details id="preferences"><summary>Personal assistant · voice, privacy &amp; daily routine</summary>
+<button id="editProfile">Profile · name, voice &amp; color</button><fieldset><legend>Meetings</legend>
+<label><input type="checkbox" id="autoMeet" checked> Pause when a calling app or browser uses the mic</label>
+<label><input type="checkbox" id="manualMeet"> Keep meeting mode on until I switch it off</label>
+<p>Meeting mode stops listening and speaking. Browser dictation may also trigger it. If Orbit misses a call, use the manual switch.</p></fieldset>
+<fieldset><legend>Your voice · experimental</legend>
+<p>Record three short phrases in a quiet room. Only numerical voice features are saved on this Mac. Similar voices can pass and short replies may fail. This is not authentication.</p>
+<div class="row"><button id="trainVoice">Set up my voice</button><button id="cancelVoice" hidden>Cancel setup</button><button id="removeVoice">Delete profile</button></div>
+<label><input id="filterVoice" type="checkbox"> Filter commands by my voice</label><p id="profileMessage" role="status"></p></fieldset>
+<fieldset><legend>How Orbit answers</legend>
+<div class="row"><label>Tone <select id="styleTone"><option>Friendly</option><option>Professional</option><option>Relaxed</option></select></label>
+<label>Humor <select id="styleHumor"><option>Light</option><option>None</option><option>Dry</option></select></label>
+<label>Length <select id="styleLength"><option>Balanced</option><option>Brief</option><option>Detailed</option></select></label></div>
+<p>These settings guide local AI responses. Try “Make it shorter”, “Explain that again” or “Continue where you stopped”.</p></fieldset>
+<fieldset><legend>Memory</legend>
+<p>Use “Remember that…” or “Remember my project…” to save details across launches. Orbit may include relevant memories in local answers.</p>
+<textarea id="facts" rows="4" placeholder="One fact or project per line" aria-label="Remembered details"></textarea>
+<div class="row"><button id="saveFacts">Save memory</button><button id="forgetFacts">Forget all</button><span id="factStatus"></span></div></fieldset>
+<fieldset><legend>Briefings &amp; gentle reminders</legend>
+<label><input type="checkbox" id="dailyOn"> Give my daily briefing automatically</label>
+<div class="row"><label>Local time <input type="time" id="morningTime" value="08:30"></label><label><input type="checkbox" id="useCalendar"> Include Apple Calendar</label></div>
+<label hidden style="display:none"><input type="checkbox" id="useWeather" disabled> Include weather</label>
+<input hidden type="text" maxlength="80" id="city" placeholder="City, e.g. Hyderabad" aria-label="Weather city">
+<p>Weather is unavailable in this preview. Calendar access is requested when needed.</p>
+<label><input type="checkbox" id="nudges"> Check in about unfinished tasks every 90 minutes between 9 AM and 6 PM</label>
+<p>Star tasks to put them first. Automatic briefings and check-ins wait during meetings and breaks. Orbit must be running and the Mac awake.</p></fieldset>
+</details>
+<div id="screenBox" hidden><b>Text from one screen capture</b><p id="screenStatus"></p><pre id="screenResult"></pre><button id="readMore">Read next part</button> <button id="explainScreen">Explain text locally</button> <button id="clearScreen">Clear now</button></div>

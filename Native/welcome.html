@@ -1,0 +1,16 @@
+<dialog id="setup" aria-labelledby="introTitle">
+<div class="setupInner">
+<small>ORBIT &nbsp; / &nbsp; PERSONAL ASSISTANT</small>
+<h2 id="introTitle">Make Orbit yours</h2>
+<p>Choose how Orbit addresses you and when it can listen. You can change these choices in Assistant settings.</p>
+<label for="profileName">Your name <span> · optional</span></label>
+<input id="profileName" autocomplete="given-name" maxlength="45" placeholder="What should I call you?">
+<label for="profileMode">Microphone</label>
+<select id="profileMode"><option value="text">Text only · microphone off</option><option value="press">Press to speak · one request at a time</option><option value="always">Hands-free · listen for “Orbit”</option></select>
+<p id="modeInfo">Start with typed commands and silent replies.</p>
+<label for="profileTheme">Accent color</label>
+<select id="profileTheme"><option value="mint">Mint</option><option value="iris">Iris</option><option value="sun">Apricot</option></select>
+<label class="speechChoice"><input type="checkbox" id="profileTalk"> Speak replies aloud</label>
+<button class="accent" id="applyProfile">Start Orbit</button>
+<p>Speech recognition runs on this Mac. Anyone nearby can say the wake word. Calendar, screen access and notifications require separate permission.</p>
+</div></dialog>

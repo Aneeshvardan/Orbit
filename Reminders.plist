@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.orbit.reminders</string>
+<key>CFBundleName</key><string>Orbit Reminders</string>
+<key>NSRemindersFullAccessUsageDescription</key><string>Orbit creates alerts for your scheduled tasks and updates the reminders it creates when you edit, complete, or snooze them.</string>
+<key>NSRemindersUsageDescription</key><string>Orbit needs permission to create timed reminders.</string>
+</dict></plist>
