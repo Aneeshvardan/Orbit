@@ -58,6 +58,7 @@ function showBreak(){
 }
 function enterBreak(){
   if(isMacApp)clearScreenText()
+  historyPairs=[];lastContextAt=0
   onBreak=true;localStorage.orbitBreak='1'
   requestId++;cancelAnswer(false);stopSpeaking();clearProposal();endExchange()
   $('#direct').checked=false
@@ -214,6 +215,9 @@ function handle(raw,requireWake){
   if(requireWake&&!keyed&&Date.now()>awakeUntil&&!pending)return
   if(pending&&requireWake&&!keyed&&!decision&&!pending.timeFor&&!pending.dictate&&!/^(?:actually|make |change |move it |no |instead |in |at |tomorrow |today )/.test(s0))return
   cancelAnswer(false)
+  if(!pending&&/^(?:new topic|start a new topic|change the subject)$/.test(s0)){
+    resetTopic();return reply('What would you like to talk about?')
+  }
   const more=checkingIn&&Date.now()<=awakeUntil&&!pending
   checkingIn=false;extendOnReady=false;awakeUntil=0
   logTurn('You',raw)
@@ -318,7 +322,7 @@ function normalize(s){
     .replace(/\bat noon$/,'at 12 pm').replace(/\bat midnight$/,'at 12 am')
 }
 const apps='Calendar Notes Reminders Music Spotify Weather Calculator Maps Safari Finder Messages Photos Mail Pages Numbers Keynote Cursor'.split(' ').concat(['Google Chrome','System Settings'])
-let historyPairs=[]
+let historyPairs=[], lastContextAt=0
 async function mac(action,value){
   if(isMacApp){
     try{return await bridge(action,value)}catch{return action==='ask'?'MODEL_SERVICE':'Mac action unavailable.'}
@@ -347,8 +351,10 @@ function promptFor(question){
   if(/\b(my (?:tasks|notes|reminders|schedule|day)|what do i have|my agenda)\b/i.test(question)){
     context.push('Local reference data: '+JSON.stringify({upcoming:openTasks().slice(0,5).map(t=>[t.name,t.at]),recentNotes:notes().slice(-2).map(n=>n.slice(0,150))}).slice(0,600))
   }
-  if(/\b(it|that|those|this|they|them|there|more|another|again|why|simpler|previous|continue|he|she|his|her)\b/i.test(question)&&historyPairs.length){
-    context.push('Previous exchange for context only:\n'+historyPairs.at(-1).slice(0,700))
+  const followUp=/\b(it|that|those|this|they|them|there|more|another|again|why|simpler|previous|continue|he|she|his|her|instead|both|former|latter)\b|^(?:and |but |what about |how about |compare |give me an example|go on|elaborate|in simpler terms)/i
+  if(Date.now()-lastContextAt>300000||!followUp.test(question.trim()))historyPairs=[]
+  if(historyPairs.length){
+    context.push('Recent exchanges for context only:\n'+historyPairs.map(pair=>pair.slice(0,450)).join('\n'))
   }
   return context.length?context.join('\n')+'\nCurrent question: '+question:question
 }
@@ -379,6 +385,7 @@ async function askLocal(question){
     return reply('I missed your question. I’ve cleared the previous context. Could you rephrase it?')
   }
   lastAnswer=clean(text);lastQuestion=clean(question)
+  lastContextAt=Date.now()
   historyPairs=[...historyPairs,'Question: '+question+'\nAnswer: '+text].slice(-3)
   $('#brain').textContent='Last local answer took '+((Date.now()-start)/1000).toFixed(1)+' seconds.'
   reply(text)

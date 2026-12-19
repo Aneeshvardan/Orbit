@@ -259,7 +259,12 @@ function clearChat(){
   $('#reply').textContent='Conversation cleared.'
   stopSpeaking()
 }
-$('#clearChat').onclick=clearChat
+function resetTopic(){
+  clearProposal();endExchange();clearChat();lastContextAt=0
+  $('#reply').textContent='Ready for a new topic.'
+}
+if(isMacApp)$('#newTopic')?.addEventListener('click',resetTopic)
+$('#clearChat').onclick=resetTopic
 $('#chat').onchange=()=>{
   endExchange()
   if($('#chat').checked&&!hands)problem('Start Hands-free to use automatic follow-ups.')

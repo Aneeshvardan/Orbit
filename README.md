@@ -13,6 +13,20 @@ Capture a thought while another app is open, turn it into a reminder, or rehears
 
 *Browser captures with sample tasks. The desktop view uses the packaged interface with simulated Mac services. Pocket runs here at phone width.*
 
+## Orbit Next · 2.0 alpha
+
+[View the new conversation panel](docs/next.png) in a browser capture with simulated Mac services. Build the alpha alongside 1.5 from the repository root using the [development tools](#build-and-verification).
+
+```sh
+ORBIT_NEXT=1 ./Native/build.command
+ORBIT_APP="$HOME/Applications/Orbit Next.app" node Native/test.cjs
+open "$HOME/Applications/Orbit Next.app"
+```
+
+Quit other copies before using voice. Choose your input mode on first launch. Try “Explain solar power”, “Give me an example”, then “How about in winter?” Orbit uses wording cues to include up to three recent exchanges in a follow-up. After five minutes without a model answer, the next question starts fresh. This limit applies to model context. The visible transcript stays until cleared.
+
+Click **New topic** to cancel a pending action and clear the conversation. When no confirmation or dictation is pending, you can also say “Orbit, new topic”. Saved memories, tasks and notes remain. The model still runs through Apple Intelligence. Live audio and model quality checks for the alpha are pending.
+
 ## Try a rehearsal
 
 1. **Capture an idea.** Say “Orbit, take a note” and dictate your opening line. Answer the confirmation by voice.

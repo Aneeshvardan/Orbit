@@ -158,5 +158,18 @@ setImmediate(async()=>{
   run(`assert(training);nativeEvent('profile','1');assert.equal(enrollIndex,1)
     nativeEvent('profile','2');nativeEvent('profile','saved');assert(!training&&$('#filterVoice').checked)`)
   console.log('Passed: meeting suppression, memory, style, OCR confirmation, briefing, proactive prompts, follow-ups, voice setup')
+  if(html.includes('id="newTopic"'))run(`
+    historyPairs=['first turn','second turn','third turn'];lastContextAt=Date.now()
+    const followPrompt=promptFor('Compare both options')
+    assert(followPrompt.includes('first turn')&&followPrompt.includes('third turn'))
+    assert(!promptFor('Define gravity').includes('first turn'))
+    assert(!historyPairs.length)
+    historyPairs=['old topic'];lastContextAt=Date.now()-301000
+    assert(!promptFor('Why?').includes('old topic'))
+    historyPairs=['private topic'];lastContextAt=Date.now()
+    command('Orbit new topic',false,false)
+    assert(!historyPairs.length&&!pending)
+    assert(!promptFor('What about that?').includes('private topic'))
+  `)
   console.log('Packaged UI passed simulated Mac launch, name, wake, note, spoken confirmation, context and pause checks')
 })

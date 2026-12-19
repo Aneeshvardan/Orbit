@@ -1,0 +1,19 @@
+body{background:radial-gradient(ellipse at 75% 0,#142736,transparent 620px),#090f18;padding-top:20px}
+header{margin-bottom:18px}
+header strong:after{content:"2.0  ALPHA";font:10px monospace;color:#a4bace;letter-spacing:1px;margin-left:12px}
+section{padding:23px 28px;background:linear-gradient(108deg,#182334,#0e2b35);border-radius:20px}
+section h1{font-size:clamp(26px,4vw,36px);margin:9px 0 4px}
+section p{margin-bottom:12px}
+#assistant{background:#101c2a;border:1px solid #294254;border-radius:20px;padding:20px;margin:14px 0}
+#assistant .sessionBar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sessionBar small{color:#a3c5d8;letter-spacing:1.6px}
+#newTopic,#brief{border:1px solid #42606b;color:#c5efe9;background:#142935;padding:8px 13px;border-radius:20px}
+#assistant #reply{font-size:19px;line-height:1.5;margin:14px 0;color:#f1f6ff}
+#assistant .composer{background:#08131e;border:1px solid #396574;border-radius:16px;padding:6px;flex-wrap:nowrap}
+#assistant .composer:focus-within{border-color:#95f5df}
+#ask{background:transparent;outline:none;min-width:0;border:none;font-size:16px}
+#send{background:#85e6d4;color:#092128;font-weight:600}
+#assistant details{border-top:1px solid #28394b;padding:11px 0 2px;margin-top:10px}
+#assistant summary{color:#bed1e2;font-size:14px}
+@media(max-width:560px){header strong:after{display:none}#assistant{padding:12px}section{padding:18px}#assistant .row{gap:6px}#assistant button{padding:9px;font-size:12px}}
+section canvas{object-fit:contain;object-position:center}
