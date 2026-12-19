@@ -1,22 +1,56 @@
-# Orbit 1.5 Preview
+# Orbit
 
-Orbit is a voice-first personal assistant for Apple Silicon Macs. It runs in the menu bar, manages tasks and notes, and can use Apple’s on-device language model for conversation and editing. The installed app is `~/Applications/Orbit Preview.app`. Source and tests are in `~/Orbit`.
+**A local-first personal assistant for Apple Silicon Macs** · 1.5 Preview · macOS 26+
 
-**New in 1.5** — Choose a name, accent color, spoken replies and input mode on first launch or in Assistant settings → Profile. Text input is the default. Hands-free listening and login startup are opt-in. The preview installs separately from 1.4.
+Capture a thought while another app is open, turn it into a reminder, or rehearse a talk. Orbit lives in the menu bar. Type a request, press to speak, or opt into hands-free listening. The microphone starts off.
 
-[Packaging and distribution](DISTRIBUTION.md) covers the Mac ZIP and Orbit Pocket, an offline-capable mobile web app for tasks and notes with manual JSON transfer. Both are development previews. Live device testing for 1.5 is pending.
+[Build the app](#build-and-verification) · [Voice guide](Start%20Here.md) · [Architecture](#architecture) · [Roadmap](#roadmap) · [Packaging](DISTRIBUTION.md)
 
-**Previous release.** Orbit 1.4 passed the automated checks. The owner confirmed that all desktop checks passed on his Mac, including Apple Intelligence conversation and speech rewriting.
+<table>
+<tr><th width="74%">Orbit for Mac</th><th>Orbit Pocket</th></tr>
+<tr><td valign="top"><img src="docs/desktop.png" alt="Orbit dashboard with a daily briefing, typed commands and microphone controls"></td><td valign="top"><img src="docs/pocket.png" alt="Pocket showing daily progress and a starred rehearsal task"></td></tr>
+</table>
 
-[Setup and voice commands](Start%20Here.md) · [Earlier Chrome version](Chrome%20version.md) · [Native source](Native/)
+*Browser captures with sample tasks. The desktop view uses the packaged interface with simulated Mac services. Pocket runs here at phone width.*
 
-## How we got here
+## Try a rehearsal
 
-1. **Local prototype.** We explored a sample Electron notes exporter with REA, then built Orbit separately as a local checklist with reminders, browser notifications, timers, and speech.
-2. **Voice conversations.** We added wake phrases, spoken yes/no confirmations, missing-time questions, corrections, spoken briefings, a notebook, and a speech editor.
-3. **Standalone Mac app.** We packaged the interface in a Swift menu-bar app with its own window, local speech, Apple Intelligence integration, a Reminders helper, and login controls. Chrome and the Python web server are optional legacy components.
-4. **Reliability and controls.** We routed file requests to a native picker, filtered repetitive introductions, added model cancellation and timeouts, and expanded Mac controls. Version 1.2 added microphone recovery, adjustable conversation timing and Shortcuts. Version 1.3 added break mode and interruptions.
-5. **Personalization in 1.4.** We added meeting detection, experimental voice matching, explicit memory, on-demand screen text, morning briefings, proactive reminders, personality controls, and follow-up commands.
+1. **Capture an idea.** Say “Orbit, take a note” and dictate your opening line. Answer the confirmation by voice.
+2. **Edit the draft.** Open the speech editor and use Apple Intelligence to polish the wording. Ask “Make it shorter” to refine the answer.
+3. **Start a practice session.** Select **25 min focus**. Say “Orbit, stop” to interrupt a spoken answer or “Take a break, Orbit” to return to wake-only mode.
+
+Tasks, notes and timers work without the language model. Conversation and rewriting need Apple Intelligence. Choose your name, accent color and listening mode under **Assistant settings → Profile**.
+
+**Orbit Pocket** is a mobile web companion for tasks and notes. Transfer them manually using JSON. Due times are visual cues. Pocket has no background reminders, voice assistant or automatic sync.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    Mic[Optional microphone] --> Speech[Apple Speech on device]
+    Speech --> Router[JavaScript command router]
+    Text[Typed input] --> Router
+    Router -->|Tasks and notes| Store[(WebKit local storage)]
+    Router -->|Mac command| Check[Collect details and confirm when needed]
+    Check --> Bridge[Swift WebKit bridge]
+    Bridge --> Mac[Apps, Shortcuts and Reminders]
+    Router -->|Conversation or editing| Model[Apple Foundation Models]
+    Model --> Reply[Text and optional speech]
+    Mac --> Reply
+    Store <-->|Manual JSON transfer| Pocket[Orbit Pocket]
+```
+
+Orbit checks for supported commands before asking the model a question. Generated text goes to the reply view. Only the command handler can request a Mac action.
+
+## Roadmap
+
+- [x] **1.4** — Voice interruptions, meeting mode, screen reading and personal memory. Desktop checks passed on the original development Mac.
+- [x] **1.5 preview** — Profile setup, selectable input modes, a packaged Mac build and the Pocket web companion.
+- [ ] **Device testing** — Check clean installs, permissions and voice recovery on additional Macs. Test Pocket offline and round-trip transfers on iPhone and Android.
+- [ ] **Mac distribution** — Sign with Developer ID, notarize the download and test upgrades.
+- [ ] **Mobile exploration** — Evaluate native reminders and optional sync.
+
+The preview uses local signing by default. See the [distribution guide](DISTRIBUTION.md) before sharing builds.
 
 ## Current capabilities
 
@@ -43,8 +77,9 @@ Orbit is a voice-first personal assistant for Apple Silicon Macs. It runs in the
 | Speaker matching | Accelerate/vDSP, pitch and spectral comparisons against three enrollment samples | [SpeakerProfile.swift](Native/SpeakerProfile.swift) |
 | AI | Swift Foundation Models, Apple Intelligence, bounded recent context and selected local memories | [Orbit.swift](Native/Orbit.swift), [features.js](Native/features.js) |
 | Mac integrations | NSWorkspace, IOKit, AppleScript, Shortcuts URLs, UserNotifications | [Controls.swift](Native/Controls.swift), [Orbit.swift](Native/Orbit.swift) |
-| Meetings, screen and briefing | CoreAudio, ScreenCaptureKit, Vision OCR, EventKit, URLSession and Open-Meteo | [Services.swift](Native/Services.swift), [features.js](Native/features.js) |
+| Meetings, screen and briefing | CoreAudio, ScreenCaptureKit, Vision OCR, EventKit | [Services.swift](Native/Services.swift), [features.js](Native/features.js) |
 | Reminder helper | Swift EventKit, bundled OrbitReminders executable | [Reminders.swift](Reminders.swift), [Reminders.plist](Reminders.plist) |
+| Pocket | HTML, CSS, JavaScript, local storage and a service worker | [Pocket UI](mobile/pocket.js), [Transfer](mobile/data.js), [Offline cache](mobile/sw.js) |
 | Earlier localhost build | Python standard-library HTTP server, browser Web Speech, separate Swift helper and optional local Ollama fallback | [server.py](server.py), [Ask.swift](Ask.swift) |
 
 ### How a request travels
@@ -90,6 +125,15 @@ swiftc -O Native/SpeakerProfile.swift Native/Tests/SpeakerTests.swift -o "$out/s
 "$out/speaker"
 "$HOME/Applications/Orbit Preview.app"/Contents/MacOS/Orbit --check-model
 ```
+
+## Project history
+
+1. **Local prototype.** We explored a sample Electron notes exporter with REA, then built Orbit separately as a local checklist with reminders, browser notifications, timers, and speech.
+2. **Voice conversations.** We added wake phrases, spoken yes/no confirmations, missing-time questions, corrections, spoken briefings, a notebook, and a speech editor.
+3. **Standalone Mac app.** We packaged the interface in a Swift menu-bar app with its own window, local speech, Apple Intelligence integration, a Reminders helper, and login controls. Chrome and the Python web server are optional legacy components.
+4. **Reliability and controls.** We routed file requests to a native picker, filtered repetitive introductions, added model cancellation and timeouts, and expanded Mac controls. Version 1.2 added microphone recovery, adjustable conversation timing and Shortcuts. Version 1.3 added break mode and interruptions.
+5. **Personalization in 1.4.** We added meeting detection, experimental voice matching, explicit memory, on-demand screen text, morning briefings, proactive reminders, personality controls, and follow-up commands.
+6. **Preview in 1.5.** Personal setup and a separate mobile companion make it possible to try Orbit with a fresh profile.
 
 ## Verification checklist
 
