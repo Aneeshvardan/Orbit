@@ -16,6 +16,8 @@ webkit:{messageHandlers:{orbit:{postMessage:async data=>{
   if(data.action==='voices')return [{lang:'en-GB',name:'Daniel',voiceURI:'daniel'}]
   if(data.action==='pickFile')return 'Opened example.txt.'
   if(data.action==='ask'){
+    if(data.value.includes('Give one concrete')&&data.value.includes('quantum computing'))return "Sure, here's an example: As an AI chatbot developed by Apple, I cannot provide an example."
+    if(data.value.includes('Give one concrete')&&data.value.includes('solar power'))return 'Solar power uses sunlight. For example, a rooftop panel powers a fan. More light can make it spin faster. Another example is a calculator.'
     if(data.value==='simulate hang')return new Promise(()=>{})
     if(data.value==='simulate greeting')return "Orbit: Hey Alex! I'm Orbit, your Mac's personal assistant. I can help you with tasks like sending emails."
     if(data.value==='simulate prefix')return '**Orbit:** The answer is 42.'
@@ -43,7 +45,9 @@ setImmediate(async()=>{
     hear('ignore this unrelated sound');assert(!playback);assert.equal(historyPairs.length,0)
     hear('Orbit');assert(playback.text.includes('Alex'));finish()
     hear('Take a note');finish()
-    hear('Alex will review the design tomorrow.');finish()
+    hear('Alex will review the design tomorrow.')
+    if(pending.note)hear('review note')
+    finish()
     hear('Yes please');finish()
     assert.equal(notes().length,1)
     hear('Orbit why is the sky blue?')
@@ -171,5 +175,74 @@ setImmediate(async()=>{
     assert(!historyPairs.length&&!pending)
     assert(!promptFor('What about that?').includes('private topic'))
   `)
+  if(html.includes('modelReplyInProgress')){
+    run(`finish();resetTopic();$('#chat').checked=true
+      $('#ask').value='What is quantum computing?';$('#send').click()`)
+    await flush()
+    run(`assert(hands&&stream&&playback);assert(events.filter(e=>e.action==='speak').at(-1).conversation)
+      nativeEvent('interrupt',String(utteranceID));nativeEvent('interruptedWords','orbit stop')
+      assert(!playback);nativeEvent('ready','en_IN')
+      hear('Okay can you give me an example')
+      const exampleRequest=events.filter(e=>e.action==='ask').at(-1).value
+      assert(exampleRequest.includes('Give one concrete')&&exampleRequest.includes('quantum computing'))`)
+    await flush()
+    run(`assert(!playback.text.includes('AI chatbot'));assert(playback.text.includes('illustrate'))
+      assert.equal(historyPairs.length,1);finish();resetTopic()
+      command('Give me an example');assert(playback.text.includes('What topic'))`)
+    console.log('Passed typed question, interruption, spoken example, unrelated model response and missing topic')
+  }
+  if(html.includes('SPEAKING · ASK A QUESTION')){
+    run(`finish();resetTopic();$('#ask').value='How does solar power work?';$('#send').click()`)
+    await flush()
+    run(`assert.equal($('#state').textContent,'SPEAKING · ASK A QUESTION')
+      nativeEvent('interrupt',String(utteranceID))
+      nativeEvent('interruptedWords','how much would a home need')
+      assert(!playback&&waiting)
+      const followRequest=events.filter(e=>e.action==='ask').at(-1).value
+      assert(followRequest.includes('solar power')&&followRequest.includes('how much would a home need'))`)
+    await flush()
+    run(`nativeEvent('interrupt',String(utteranceID))
+      nativeEvent('interruptedWords','can you give me an example')`)
+    await flush()
+    run(`assert.equal(playback.text,'For example, a rooftop panel powers a fan. More light can make it spin faster.')
+      const noActions=events.length
+      nativeEvent('interrupt',String(utteranceID))
+      nativeEvent('interruptedWords','can you open downloads')
+      assert(events.slice(noActions).some(e=>e.action==='ask'))
+      assert(!events.slice(noActions).some(e=>e.action==='folder'))`)
+    await flush()
+    console.log('Passed mid-answer questions without stop, short examples and no implicit Mac actions')
+  }
+  if(html.includes('function handleNote(')){
+    run(`finish();resetTopic()
+      const beforeNotes=notes().length
+      hear('Orbit take a note');finish()
+      hear("Let's start by");assert(!playback)
+      const timerBefore=pending.reviewTimer
+      nativeEvent('noteActivity','')
+      assert.notEqual(timerBefore,pending.reviewTimer)
+      hear('Call Sam on Friday');assert(!playback)
+      assert.equal(notes().length,beforeNotes)`)
+    const reviewTimers=[...queue.values()].filter(t=>t.ms===10000)
+    assert.equal(reviewTimers.length,1);reviewTimers[0].fn()
+    run(`assert(playback.text.includes('left out'))
+      assert.equal(pending.note.text,'Call Sam on Friday')
+      nativeEvent('interrupt',String(utteranceID));nativeEvent('interruptedWords','orbit stop')
+      assert(pending.note&&!playback);nativeEvent('ready','en_IN')
+      hear('edit');finish();hear('Change Friday to Monday');finish()
+      assert.equal(pending.note.text,'Call Sam on Monday')
+      hear('continue');finish();hear('after lunch');hear('review note');finish()
+      assert.equal(notes().length,beforeNotes);hear('save');finish()
+      assert.equal(notes().at(-1),'Call Sam on Monday after lunch')
+      hear('Orbit edit my last note');finish();hear('replace Sam with Lee');finish()
+      assert.equal(notes().at(-1),'Call Sam on Monday after lunch')
+      hear('yes');finish();assert.equal(notes().length,beforeNotes+1)
+      assert.equal(notes().at(-1),'Call Lee on Monday after lunch')
+      hear('Orbit take a note Let’s start by listening');hear('done');finish()
+      hear('keep original');finish();assert.equal(pending.note.text,'Let’s start by listening')
+      hear('start over');finish();hear('Do not save');hear('cancel note');finish()
+      assert(!pending);assert.equal(notes().length,beforeNotes+1)`)
+    console.log('Passed pause buffering, cleanup, review, editing, continuation, original wording and cancellation')
+  }
   console.log('Packaged UI passed simulated Mac launch, name, wake, note, spoken confirmation, context and pause checks')
 })

@@ -17,8 +17,9 @@ const localSpeaker={
   cancel(){if(playback){playback=null;bridge('quiet')}},
   speak(u){
     playback=u;spokenOffset=0
+    if(hands&&$('#chat').checked&&modelReplyInProgress&&!pending)$('#state').textContent='SPEAKING · ASK A QUESTION'
     const id=++utteranceID
-    bridge('speak','',{id,text:u.text,voice:u.voice?.voiceURI||'',rate:u.rate,volume:u.volume}).catch(()=>{if(playback===u){playback=null;u.onerror()}})
+    bridge('speak','',{id,text:u.text,conversation:hands&&$('#chat').checked&&modelReplyInProgress&&!pending,voice:u.voice?.voiceURI||'',rate:u.rate,volume:u.volume}).catch(()=>{if(playback===u){playback=null;u.onerror()}})
   }
 }
 window.nativeEvent=(kind,value)=>{
@@ -30,6 +31,7 @@ window.nativeEvent=(kind,value)=>{
     return
   }
   if(meetingMode&&['words','interruptedWords','ready'].includes(kind))return
+  if(kind==='noteActivity'&&pending?.note?.capturing&&!speaking)noteActivity(pending)
   if(kind==='ready'&&stream){
     if(extendOnReady&&hands&&!pending){extendOnReady=false;setFollow()}
     stream.onstart()
@@ -58,11 +60,26 @@ window.nativeEvent=(kind,value)=>{
     return
   }
   if(kind==='interruptedWords'&&stream){
+    if(!addressed(value)&&!wantsBreak(value)){
+      if(!hands||!$('#chat').checked||pending||onBreak||meetingMode||speaking||waiting)return
+      const question=value.trim()
+      if(!question)return
+      logTurn('You',question)
+      $('#heard').textContent='Heard “'+question+'”'
+      endExchange()
+      askLocal(question,true)
+      return
+    }
     if(wantsBreak(value)){enterBreak();return}
     if(!addressed(value))return
     if(onBreak)leaveBreak()
-    yieldFloor()
     const rest=clean(value).replace(wake,'')
+    if(pending?.note){
+      armDeadline(90000)
+      if(rest&&!/^(?:stop|pause|wait|listen|hold on|stop talking|stop speaking)$/.test(rest))command(rest,false,true)
+      return
+    }
+    yieldFloor()
     if(!rest||/^(?:stop|pause|listen|wait|hold on|enough|stop talking|stop speaking|let me speak|let me talk)$/.test(rest))return
     const next=rest.replace(/^(?:stop talking|stop speaking|listen|hold on|wait|stop) (?!listening\b|my timer\b|the timer\b|timer\b)(?:and )?/,'')
     command(next===rest?value:next,false,true);return

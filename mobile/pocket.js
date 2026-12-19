@@ -20,6 +20,7 @@ function render(){
   $('stats').textContent=(n-done)+' open · '+done+' done · '+data.notes.length+' notes'
   $('progress').max=n||1;$('progress').value=done
   for(const k of ['tasks','notes'])$(k).setAttribute('aria-pressed',mode===k)
+  $('filter').hidden=mode!=='tasks'
   const q=$('search').value.toLowerCase(),items=data[mode].map((item,i)=>({item,i}))
   if(mode==='tasks')items.sort(({item:a},{item:b})=>a.done-b.done||b.star-a.star||(a.at||'z').localeCompare(b.at||'z'))
   else items.reverse()
@@ -29,6 +30,12 @@ function render(){
     if(!text.toLowerCase().includes(q))continue
     const row=document.createElement('article'),body=document.createElement('div')
     if(task){
+      const filter=$('filter').value
+      if(filter==='done'&&!item.done)continue
+      if(['open','today','late','star'].includes(filter)&&item.done)continue
+      if(filter==='star'&&!item.star)continue
+      if(filter==='today'&&new Date(item.at).toDateString()!==new Date().toDateString())continue
+      if(filter==='late'&&!(Date.parse(item.at)<Date.now()))continue
       const check=document.createElement('input');check.type='checkbox';check.checked=item.done;check.setAttribute('aria-label',text)
       if(item.done)row.className='done'
       check.onchange=()=>{const next=structuredClone(data);next.tasks[i].done=check.checked;if(!save(next))check.checked=item.done}
@@ -53,6 +60,7 @@ $('editor').onsubmit=e=>{
   if(edit<0)next[mode].push(item);else next[mode][edit]=item
   if(save(next)){reset();$('search').value='';render()}
 }
+$('filter').onchange=render
 $('cancel').onclick=reset;$('search').oninput=render
 for(const k of ['tasks','notes'])$(k).onclick=()=>{if(mode===k)return;mode=k;$('search').value='';reset();render()}
 $('settings').onclick=()=>{$('result').textContent='';$('sheet').showModal()}

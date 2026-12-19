@@ -1,7 +1,8 @@
 <div id="callBanner" hidden role="status"></div>
-<div class="row" id="newActions"><button id="briefNow">Morning briefing</button><button id="screenNow">Read screen once</button><button id="showPreferences">Assistant settings</button></div>
+<div class="row" id="newActions"><button id="quickNote">Take a note</button><button id="nextDay">Tomorrow</button><button id="quickMemory">Memories</button><button id="briefNow">Morning briefing</button><button id="screenNow">Read screen once</button><button id="showPreferences">Assistant settings</button></div>
 <details id="preferences"><summary>Personal assistant · voice, privacy &amp; daily routine</summary>
-<button id="editProfile">Profile · name, voice &amp; color</button><fieldset><legend>Meetings</legend>
+<button id="editProfile">Profile · name, voice &amp; color</button><fieldset><legend>Voice notes</legend><label>Review after a pause of <select id="notePause"><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option></select></label><p>Say “review note” to finish early, then “polish it” for a suggested edit.</p></fieldset>
+<fieldset><legend>Meetings</legend>
 <label><input type="checkbox" id="autoMeet" checked> Pause when a calling app or browser uses the mic</label>
 <label><input type="checkbox" id="manualMeet"> Keep meeting mode on until I switch it off</label>
 <p>Meeting mode stops listening and speaking. Browser dictation may also trigger it. If Orbit misses a call, use the manual switch.</p></fieldset>

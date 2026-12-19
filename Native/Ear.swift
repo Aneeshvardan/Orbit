@@ -28,6 +28,7 @@ private final class AudioFeed: @unchecked Sendable {
     private var activity:NSObjectProtocol?
     private var startedAt=Date.distantPast
     private var expectRestart=Date.distantPast
+    var dictating=false
     var pauseSeconds=1.6
     var enrolling=false
     var enrollment=[[Double]]()
@@ -97,12 +98,18 @@ private final class AudioFeed: @unchecked Sendable {
         requesting=true
         Task {
             let mic = await AVCaptureDevice.requestAccess(for:.audio)
+            let name = Bundle.main.object(forInfoDictionaryKey:"CFBundleDisplayName") as? String ?? "Orbit"
+            guard wanted && mic else {
+                requesting=false
+                if wanted { fail("Microphone access unavailable. In System Settings → Privacy & Security → Microphone, enable "+name+" and reopen the app.") }
+                return
+            }
             let permission = await withCheckedContinuation { cont in
                 SFSpeechRecognizer.requestAuthorization { cont.resume(returning:$0) }
             }
             requesting=false
             guard wanted else {return}
-            guard mic && permission == .authorized else { fail("Allow Orbit in Privacy & Security → Microphone and Speech Recognition, then resume listening.");return }
+            guard permission == .authorized else { fail("In System Settings → Privacy & Security → Speech Recognition, enable "+name+" and reopen the app.");return }
             begin()
         }
     }
@@ -122,7 +129,9 @@ private final class AudioFeed: @unchecked Sendable {
     // Keep the recognizer available for wake-word interruptions during speech.
     var playback:String?
     private var interruptedOutput:String?
-    func startPlayback(_ text:String){
+    private var conversation=false
+    func startPlayback(_ text:String, conversation:Bool){
+        self.conversation=conversation
         playback=text
         interruptedOutput=nil
         if wanted && !muted {later(0.04,reset:false)}
@@ -131,7 +140,7 @@ private final class AudioFeed: @unchecked Sendable {
         playback=nil;interruptedOutput=nil
     }
     private func handlePartial(_ text:String){
-        guard let output=playback,Interrupt.phrase(text,playback:output) != nil else{return}
+        guard let output=playback,Interrupt.phrase(text,playback:output,conversation:conversation) != nil else{return}
         if matchVoice {
             guard let sample=feed.ring.features(),SpeakerProfile.matches(sample,profile) else{return}
         }
@@ -196,6 +205,7 @@ private final class AudioFeed: @unchecked Sendable {
                 guard let self,self.cycle==token else{return}
                 if let text,!text.isEmpty,text != self.transcript {
                     self.transcript=text;self.failures=0
+                    if self.dictating && self.playback==nil {self.event("noteActivity","")}
                     self.handlePartial(text)
                     self.silence?.invalidate()
                     let wakeOnly=["orbit","hey orbit","or bit","take a break orbit","orbit stop","orbit listen"].contains(text.lowercased().trimmingCharacters(in:.punctuationCharacters))
@@ -226,7 +236,7 @@ private final class AudioFeed: @unchecked Sendable {
         later(0.08,reset:false)
         guard accepted else{return}
         if let previous {
-            if let phrase=Interrupt.phrase(words,playback:previous){event("interruptedWords",phrase)}
+            if let phrase=Interrupt.phrase(words,playback:previous,conversation:conversation){event("interruptedWords",phrase)}
         } else { event("words",words) }
     }
 }

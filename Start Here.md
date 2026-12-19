@@ -15,7 +15,27 @@ Quit the previous Orbit from its menu bar and open ~/Applications/Orbit Preview.
 7. **Personality** controls AI tone, humor and answer length. Preset commands keep short predictable replies. Test local AI in Apple Reminders & local intelligence. If the model service fails, most deterministic voice commands, the timer, local memory and transcription still work.
 8. **Follow-ups** include “Make it shorter”, “Say that again”, “Explain that again” and “Continue where you stopped”. After an interruption Orbit uses the last available word position for spoken answers. Fresh explanations and generated continuations need the local model.
 
+## Quick actions in Orbit Next
+
+- **Tomorrow** lists up to five tasks due tomorrow and includes events when Calendar is enabled. Ask “What’s on my calendar tomorrow?” for events alone.
+- Say “Move team review to tomorrow at 3 PM” using the exact task name. Confirm the proposed time.
+- **Memories** opens your saved facts. Try “What do you remember about Atlas?” or “Update my memory about Atlas to Project Atlas launches in June”. Confirm before replacing the matching fact.
+- Orbit Pocket can filter open, completed, overdue, priority and today’s tasks.
+
+## Voice notes in Orbit Next
+
+Choose a 5, 10, 20 or 30 second pause under **Assistant settings → Voice notes**. During review, say “polish it” for a local Apple Intelligence edit of up to 4,500 characters. Check the suggestion before saving. “Keep original” returns to the wording immediately before polishing.
+
+Say “Orbit, take a note” and wait for the prompt. Dictate in several phrases. Say “review note” as a separate phrase or wait for your selected pause (ten seconds by default) after the last recognized phrase. Orbit reads the draft back. Say “Orbit, stop” to interrupt the readback and keep the draft open.
+
+- If Orbit proposes dropping an opening like “let’s start by”, say “keep original” to restore it before editing.
+- Say “change Friday to Monday”, “add after lunch”, “start over” or “continue”. For a complete replacement, say “make it say” followed by your new text.
+- Say “save” or “yes” at review to commit, or “cancel note” to discard. Review expires after 90 seconds of inactivity. Pausing the mic or taking a break also discards an unconfirmed draft.
+- Say “Orbit, edit my last note” to update the latest saved note in place after confirmation. This uses phrase matching and keeps your wording outside the requested change.
+
 ## Breaks and interruptions
+
+In Orbit Next, enable **Hands-free**, **Conversation mode** and spoken replies. Type “How does solar power work?” While **SPEAKING · ASK A QUESTION** is visible, ask “How much would a home need?” without saying “stop” first. Orbit listens for question openings and conversational cues during AI answers. Nearby questions can also interrupt. Use **Take a break** around other people. For Mac actions or interruptions during other spoken messages, start with “Orbit”. If speaker audio masks your words, try headphones.
 
 - Say “Take a break, Orbit” or select Take a break in the menu bar. The moon icon means Orbit is waiting for its name. It clears pending confirmations and follow-ups and suppresses spoken reminders. Enabled notifications still appear.
 - Say “Orbit” or “Orbit, what time is it?” to resume. Break mode keeps the microphone active for local wake detection. Other people can wake Orbit by saying its name. For a private conversation, choose Pause listening to switch the mic off completely, then Resume listening from the menu.

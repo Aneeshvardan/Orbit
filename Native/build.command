@@ -72,8 +72,11 @@ PY
 plutil -lint "$bundle/Contents/Info.plist"
 identity="${ORBIT_SIGN_ID:--}"
 codesign --force --options runtime --sign "$identity" --identifier "${identifier}.reminders" "$bundle/Contents/Helpers/OrbitReminders"
-codesign --force --options runtime --sign "$identity" --identifier "$identifier" "$bundle"
+codesign --force --options runtime --sign "$identity" --entitlements Native/Orbit.entitlements --identifier "$identifier" "$bundle"
 codesign --verify --deep --strict "$bundle"
+codesign -d --entitlements - --xml "$bundle" | python3 -c 'import plistlib,sys
+if plistlib.loads(sys.stdin.buffer.read()).get("com.apple.security.device.audio-input") is not True:
+    sys.exit("Missing microphone entitlement")'
 if [[ -d "$destination" ]]; then mv "$destination" "$stage/previous.app"; fi
 mv "$bundle" "$destination"
 rmdir "$stage" 2>/dev/null || true

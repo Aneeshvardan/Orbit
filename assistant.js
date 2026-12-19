@@ -125,7 +125,15 @@ function reply(text){
   if(hands&&!pending&&$('#chat').checked)setFollow()
   if(voice)say(text)
 }
+function endNoteCapture(){
+  if(!pending?.note)return
+  if(pending.polishing){$('#yes').disabled=false;bridge('cancelAnswer').catch(()=>{})}
+  clearTimeout(pending.reviewTimer)
+  if(isMacApp&&pending.note.capturing)bridge('dictation','off')
+  $('#yes').textContent='Yes'
+}
 function clearProposal(){
+  endNoteCapture()
   const close=follow&&!hands
   pending=null;follow=false;deadline=0
   clearTimeout(expiry)
@@ -133,7 +141,7 @@ function clearProposal(){
   if(close)pauseMic()
   indicators()
 }
-function armDeadline(ms=30000){
+function armDeadline(ms=pending?.note?90000:30000){
   clearTimeout(expiry)
   deadline=Date.now()+ms;updateDeadline()
   expiry=setTimeout(expireProposal,ms)
@@ -145,6 +153,7 @@ function expireProposal(){
 }
 function askTurn(question,action,{timeFor='',adjust='',timerLabel='',dictate=false,listen=false,day=''}={}){
   clearTimeout(expiry)
+  endNoteCapture()
   pending={action,question,timeFor,adjust,timerLabel,dictate,listen,day}
   follow=hands||spokenInput
   $('#confirm').hidden=false
@@ -213,7 +222,7 @@ function handle(raw,requireWake){
   if(pending&&Date.now()>=deadline)return expireProposal()
   const decision=answer(raw)
   if(requireWake&&!keyed&&Date.now()>awakeUntil&&!pending)return
-  if(pending&&requireWake&&!keyed&&!decision&&!pending.timeFor&&!pending.dictate&&!/^(?:actually|make |change |move it |no |instead |in |at |tomorrow |today )/.test(s0))return
+  if(pending&&requireWake&&!keyed&&!decision&&!pending.timeFor&&!pending.dictate&&!pending.note&&!/^(?:actually|make |change |move it |no |instead |in |at |tomorrow |today )/.test(s0))return
   cancelAnswer(false)
   if(!pending&&/^(?:new topic|start a new topic|change the subject)$/.test(s0)){
     resetTopic();return reply('What would you like to talk about?')
@@ -228,6 +237,7 @@ function handle(raw,requireWake){
   }
   if(pending){
     const turn=pending
+    if(turn.note)return handleNote(turn,raw,s0,decision)
     if(decision==='no'){clearProposal();return reply('Cancelled.')}
     if(turn.listen){clearProposal();return command(raw,false,spokenInput)}
     if(turn.dictate){
@@ -301,7 +311,7 @@ function handle(raw,requireWake){
   }
   askLocal(original)
 }
-$('#yes').onclick=()=>{if(pending)command('confirm')}
+$('#yes').onclick=()=>{if(pending)command(pending.note?.capturing?'review note':'confirm')}
 $('#no').onclick=()=>{if(pending)command('cancel')}
 function normalize(s){
   return s.replace(/^(?:give me |show me |read |tell me )?(?:my |a |the )?(?:daily |morning |evening )?(?:briefing|tasks|schedule|to do list|agenda|reminders)(?: for today)?$|^plan my day$/,'briefing')
@@ -345,20 +355,36 @@ $('#stopAnswer').onclick=()=>cancelAnswer()
 function boilerplate(text){
   return /\b(?:i['’]m|i am|this is) orbit\b/i.test(text)&&/personal assistant|help you with|let me know|your mac/i.test(text)
 }
-function promptFor(question){
+function followText(question){
+  return clean(question).replace(/^(?:(?:okay|ok|so|well|please|then|can you|could you|would you|will you) )+/,'').replace(/ please$/,'')
+}
+function wantsExample(question){
+  return /^(?:(?:give|show|tell) (?:me |us )?|provide )?(?:(?:a|an|one|another|some) )?(?:(?:simple|real[- ]world|practical|concrete|quick) )?examples?(?: of (?:that|this|it))?$/.test(followText(question))
+}
+function promptFor(question,interruption=false){
   const context=[]
-  if(isMacApp){const style=stylePrompt(question);if(style)context.push(style)}
-  if(/\b(my (?:tasks|notes|reminders|schedule|day)|what do i have|my agenda)\b/i.test(question)){
+  if(isMacApp&&!interruption){const style=stylePrompt(question);if(style)context.push(style)}
+  if(!interruption&&/\b(my (?:tasks|notes|reminders|schedule|day)|what do i have|my agenda)\b/i.test(question)){
     context.push('Local reference data: '+JSON.stringify({upcoming:openTasks().slice(0,5).map(t=>[t.name,t.at]),recentNotes:notes().slice(-2).map(n=>n.slice(0,150))}).slice(0,600))
   }
   const followUp=/\b(it|that|those|this|they|them|there|more|another|again|why|simpler|previous|continue|he|she|his|her|instead|both|former|latter)\b|^(?:and |but |what about |how about |compare |give me an example|go on|elaborate|in simpler terms)/i
-  if(Date.now()-lastContextAt>300000||!followUp.test(question.trim()))historyPairs=[]
+  const example=wantsExample(question)
+  if(Date.now()-lastContextAt>300000||(!interruption&&!example&&!followUp.test(followText(question))))historyPairs=[]
+  if(example&&historyPairs.length){
+    const topic=historyPairs[0].split('\nAnswer:')[0].replace(/^Question: /,'')
+    question='Give one concrete, everyday example illustrating the topic of this earlier question: '+JSON.stringify(topic)+'. Start directly with the example. Use at most two short sentences. Do not repeat the previous explanation or give another example.'
+  }
   if(historyPairs.length){
     context.push('Recent exchanges for context only:\n'+historyPairs.map(pair=>pair.slice(0,450)).join('\n'))
   }
   return context.length?context.join('\n')+'\nCurrent question: '+question:question
 }
-async function askLocal(question){
+let modelReplyInProgress=false
+async function askLocal(question,interruption=false){
+  if(wantsExample(question)&&(!historyPairs.length||Date.now()-lastContextAt>300000)){
+    historyPairs=[]
+    return reply('What topic would you like an example of?')
+  }
   const id=++requestId
   waiting=true
   $('#stopAnswer').hidden=false
@@ -366,7 +392,7 @@ async function askLocal(question){
   const start=Date.now()
   let timeout
   const answer=await Promise.race([
-    mac('ask',promptFor(question)),
+    mac('ask',promptFor(question,interruption)),
     new Promise(resolve=>{timeout=setTimeout(()=>resolve('MODEL_TIMEOUT'),14000)})
   ])
   clearTimeout(timeout)
@@ -379,7 +405,15 @@ async function askLocal(question){
     $('#brain').textContent=msg
     return reply(msg)
   }
-  const text=withoutLabel(answer).replace(/^(?:(?:hey|hi|hello)[, ]+(?:[a-z]+)?[!. ,]+)?(?:i['’]m|i am|this is) orbit[.!]\s+/i,'')
+  let text=withoutLabel(answer).replace(/^(?:(?:hey|hi|hello)[, ]+(?:[a-z]+)?[!. ,]+)?(?:i['’]m|i am|this is) orbit[.!]\s+/i,'')
+  if(wantsExample(question)&&/\b(?:as an ai (?:chatbot|language model)|ai chatbot developed by apple)\b/i.test(text)){
+    return reply('I couldn’t get a useful example. Which part would you like me to illustrate?')
+  }
+  if(wantsExample(question)){
+    const sentences=text.split(/(?<=[.!?])\s+/)
+    const start=sentences.findIndex(s=>/^(?:for (?:example|instance)|(?:a |one )?(?:concrete,? |everyday |simple |practical )*example\b|imagine\b|consider\b)/i.test(s))
+    text=sentences.slice(Math.max(0,start),Math.max(0,start)+2).join(' ')
+  }
   if(!text||boilerplate(answer)||(text.length>75&&clean(text)===lastAnswer&&clean(question)!==lastQuestion)){
     historyPairs=[]
     return reply('I missed your question. I’ve cleared the previous context. Could you rephrase it?')
@@ -388,7 +422,8 @@ async function askLocal(question){
   lastContextAt=Date.now()
   historyPairs=[...historyPairs,'Question: '+question+'\nAnswer: '+text].slice(-3)
   $('#brain').textContent='Last local answer took '+((Date.now()-start)/1000).toFixed(1)+' seconds.'
-  reply(text)
+  modelReplyInProgress=true
+  try{reply(text)}finally{modelReplyInProgress=false}
 }
 async function chooseFile(){
   if(!isMacApp)return reply('Open Orbit.app to choose a file on this Mac.')

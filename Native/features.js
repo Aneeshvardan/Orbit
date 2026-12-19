@@ -140,9 +140,51 @@ function routine(now=new Date()){
   if(voice)say(text)
   else if(alerts)bridge('notify',text)
 }
+async function tomorrowPlan(){
+  const id=requestId
+  const day=new Date()
+  day.setDate(day.getDate()+1)
+  const date=localTime(day).slice(0,10)
+  const agenda=$('#useCalendar').checked?await mac('agenda','tomorrow'):''
+  if(id!==requestId||onBreak||pending||meetingMode)return
+  const due=openTasks().filter(t=>t.at?.startsWith(date)).sort((a,b)=>a.at.localeCompare(b.at))
+  const list=due.slice(0,5).map(t=>t.name+' at '+new Date(t.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))
+  reply(['Tomorrow.',agenda,due.length?due.length+' tasks due. '+list.join('. '):'No tasks due.'].filter(Boolean).join(' '))
+}
 function personalCommand(s,raw){
   let m
-  if(/^(?:morning briefing|briefing|give me (?:a |my )?(?:morning |daily )?briefing|start my day|what[’']?s my day like)$/.test(s))briefing()
+  if(/^(?:tomorrow|tomorrow[’']?s plan|plan tomorrow|what(?: is|[’']s) (?:on my schedule|due) tomorrow)$/.test(s))tomorrowPlan()
+  else if(/^(?:what[’']?s on|show|read|check|what is on) my calendar(?: for)? tomorrow$/.test(s)){
+    const id=requestId
+    mac('agenda','tomorrow').then(t=>{if(requestId===id&&!onBreak&&!meetingMode)reply(t)})
+  }
+  else if((m=s.match(/^(?:move|reschedule) (?:my )?(?:reminder (?:for |to )?)?(.+?) to ((?:tomorrow|today) at .+|(?:in |at )?.+)$/))){
+    const matches=openTasks().filter(t=>!t.isTimer&&clean(t.name)===m[1])
+    const draft=schedule(normalize('task '+(/^(?:today|tomorrow|in|at) /.test(m[2])?m[2]:'at '+m[2])))
+    if(matches.length!==1)reply('Please use the exact name of one open task.')
+    else if(!draft)reply('Try “move team review to tomorrow at 3 PM”.')
+    else{
+      const task=matches[0],oldTime=task.at
+      propose('Move '+task.name+' to '+describeTime(draft.at)+'?',()=>{
+        if(!tasks.includes(task)||task.done||task.at!==oldTime||Date.parse(draft.at)<=Date.now())return reply('Please check the task and time again.')
+        task.at=draft.at;task.fired=false;save();finishAction('Moved '+task.name+'.')
+      })
+    }
+  }
+  else if((m=s.match(/^(?:what do you remember about|find memories about|recall) (.+)$/))&&m[1]!=='me'){
+    const found=memories().filter(f=>clean(f).includes(m[1]))
+    reply(found.length?found.join('. '):'I have no saved memories about that.')
+  }
+  else if((m=raw.match(/^update (?:my )?memory (?:about )?(.+?) to (.+)$/i))){
+    const found=memories().filter(f=>clean(f).includes(clean(m[1])))
+    const replacement=m[2].trim()
+    if(found.length!==1)reply('Choose a phrase that matches one saved memory.')
+    else propose('Replace “'+found[0]+'” with “'+replacement+'”?',()=>{
+      if(!memories().includes(found[0]))return reply('That memory changed. Please ask again.')
+      storeFacts(memories().map(f=>f===found[0]?replacement:f));historyPairs=[];finishAction('Memory updated.')
+    })
+  }
+  else if(/^(?:morning briefing|briefing|give me (?:a |my )?(?:morning |daily )?briefing|start my day|what[’']?s my day like)$/.test(s))briefing()
   else if(/^(?:what[’']?s|how[’']?s|what is) the weather(?: like)?(?: today)?$|^weather(?: forecast)?$/.test(s)){
     const id=requestId;weather().then(t=>{if(requestId===id)reply(t)})
   }
@@ -200,6 +242,10 @@ function personalCommand(s,raw){
 }
 let lastSpokenAnswer='',resumeText='',spokenOffset=0
 function setupPersonal(){
+  setting('notePause','10')
+  $('#quickNote').onclick=()=>{if(!pending)command('take a note')}
+  $('#nextDay').onclick=()=>{if(!pending)command('tomorrow')}
+  $('#quickMemory').onclick=()=>{$('#preferences').open=true;$('#facts').focus();$('#facts').scrollIntoView({block:'center'})}
   for(const [id,value] of Object.entries({autoMeet:true,styleTone:'Friendly',styleHumor:'Light',styleLength:'Balanced',dailyOn:false,morningTime:'08:30',useCalendar:false,useWeather:false,city:'',nudges:false}))setting(id,value)
   $('#useWeather').checked=false
   $('#autoMeet').onchange=$('#manualMeet').onchange=setMeeting

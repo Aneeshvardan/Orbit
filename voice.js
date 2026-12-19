@@ -34,7 +34,7 @@ function speakOrbit(text){
   if(!hands)pauseMic()
   if(isMacApp)listening=false
   speaking=true;indicators()
-  const u=utterance=isMacApp?{text}:new SpeechSynthesisUtterance(text)
+  const u=utterance=isMacApp?{text,conversational:modelReplyInProgress&&!pending}:new SpeechSynthesisUtterance(text)
   u.voice=synth.getVoices().find(v=>v.voiceURI===$('#speaker').value)||null
   if($('#offline').checked&&!u.voice?.localService){
     speaking=false;utterance=null;resumeMic()
@@ -63,10 +63,12 @@ function indicators(){
   $('#mic').textContent=active||hands||follow?'Stop mic':'🎙 Speak'
   const waiting=pending?.listen?'LISTENING':pending?.dictate?'DICTATE NOTE':pending?.timeFor?'SAY A TIME':'SAY YES OR NO'
   $('#state').textContent=speaking?'SPEAKING':listening?(pending?waiting:hands&&Date.now()<awakeUntil?'LISTENING · FOLLOW-UP':hands&&!$('#direct').checked?'LISTENING · ORBIT':'LISTENING'):starting?'STARTING…':hands||follow?'CONNECTING…':'MIC OFF'
+  if(isMacApp&&speaking&&hands&&active)$('#state').textContent=$('#chat').checked&&utterance?.conversational?'SPEAKING · ASK A QUESTION':'SPEAKING · SAY “ORBIT, STOP”'
   if(isMacApp&&meetingMode)$('#state').textContent='MEETING · MIC OFF'
   if(onBreak&&listening)$('#state').textContent='ON BREAK · SAY ORBIT'
   $('#assistant').dataset.phase=speaking?'speaking':listening?'listening':'quiet'
   $('#instruction').textContent=speaking?'Wait for Orbit to finish':listening?(pending?.listen?'Speak now':pending?.dictate?'Speak your note now':pending?.timeFor?'Try “in ten minutes”':'Answer now without the wake phrase'):follow?'Opening microphone…':'Type your answer or use the buttons'
+  if(pending?.note&&!speaking)$('#instruction').textContent=pending.note.capturing?'Keep speaking or say “review note”.':'Say “save”, “edit”, “continue” or “cancel”.'
   $('#live').textContent=''
   document.title=(listening?'● ':hands?'◌ ':'')+'Orbit · Personal reminders'
 }

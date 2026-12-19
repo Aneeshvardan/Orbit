@@ -1,6 +1,10 @@
 'use strict'
 const notes=()=>JSON.parse(localStorage.orbitNotes||'[]')
 function updateDeadline(){
+  if(pending?.note?.capturing&&pending.reviewAt){
+    $('#remaining').textContent='Review in '+Math.max(0,Math.ceil((pending.reviewAt-Date.now())/1000))+'s'
+    return
+  }
   $('#remaining').textContent=speaking?'':Math.max(0,Math.ceil((deadline-Date.now())/1000))+'s to reply'
 }
 function timerWords(t){
@@ -39,10 +43,17 @@ function deskCommand(s,raw){
   }
   else if((m=raw.match(/^(?:remember that|note that|take a note|make a note|save a note|write this down|take note)[,: ]+(?:that )?([\s\S]+)/i))){
     const text=m[1].trim()
+    if(isMacApp){beginNote(text);return true}
     propose('Save this note? “'+text+'”',()=>{saveNote(text);finishAction('Got it. Saved in your notebook.')})
   }
   else if(/^(?:take a note|make a note|write this down|note this)$/.test(s)){
+    if(isMacApp){beginNote();return true}
     askTurn('What would you like me to write down?',null,{dictate:true})
+  }
+  else if(isMacApp&&/^(?:edit|change|update) (?:my |the )?(?:last|latest) note$/.test(s)){
+    const list=notes()
+    if(!list.length)reply('Your notebook is empty.')
+    else reviewNote({text:list.at(-1),index:list.length-1,original:list.at(-1),literal:true},'What should I change?')
   }
   else if(/^(?:read|show)(?: me)? (?:my |the )?(?:last|latest) note$/.test(s))reply(notes().at(-1)||'Your notebook is empty.')
   else if(/^(?:read|say|play)(?: me)? (?:the |my )?(?:revision|edited speech|revised speech)$/.test(s))say($('#revision').value||'There is no revision yet.')
@@ -302,4 +313,123 @@ $('#importData').onclick=async()=>{
 }
 $('#backupFile').onchange=async e=>{
   try{mergeData(await e.target.files[0].text())}catch{$('#backupStatus').textContent='Unable to load this backup.'}
+}
+
+// A speech recognition result is a fragment, not the end of a note.
+function beginNote(text=''){
+  const note={text,capturing:true}
+  if(text&&!spokenInput)return reviewNote(note)
+  if(!text)return promptNote(note,'Go ahead. Pause whenever you need. Say “review note” when you’re done.')
+  // Inline dictation may be followed immediately by a second fragment.
+  pending={note,dictate:true}
+  follow=hands||spokenInput
+  $('#confirm').hidden=false
+  bridge('dictation','on')
+  noteActivity(pending)
+}
+function promptNote(note,question){
+  const keepListening=follow
+  askTurn(question,null,{dictate:note.capturing})
+  pending.note=note
+  follow=follow||keepListening
+  if(note.capturing)bridge('dictation','on')
+  $('#yes').textContent=note.capturing?'Review':'Save'
+  $('#yes').hidden=note.capturing&&!note.text
+  armDeadline(Math.max(90000,question.length*180+30000))
+  if(!speaking)resumeMic(120)
+}
+function noteActivity(turn){
+  clearTimeout(turn.reviewTimer)
+  const seconds=Number($('#notePause').value)
+  const delay=[5,10,20,30].includes(seconds)?seconds*1000:10000
+  if(turn.note.text)turn.reviewAt=Date.now()+delay
+  armDeadline(90000)
+  if(!turn.note.text)return
+  $('#yes').hidden=false
+  $('#yes').textContent='Review'
+  $('#question').textContent=turn.note.text+' …'
+  indicators()
+  turn.reviewTimer=setTimeout(()=>{
+    if(pending===turn&&turn.note.capturing)reviewNote(turn.note)
+  },delay)
+}
+function reviewNote(source,hint=''){
+  const note={...source,capturing:false}
+  if(!note.text)return promptNote({...note,capturing:true},'I haven’t caught any words yet. What should I write?')
+  const lead=note.literal?null:note.text.match(/^(?:(?:ok(?:ay)?|so|um|uh)[, ]+)*(?:let['’]?s start (?:by|with)|let me start (?:by|with)|please write down|write this down|start the note with)\b[\s,:.\-]*/i)
+  if(lead&&note.text.slice(lead[0].length).trim()){
+    note.untrimmed=note.text
+    note.text=note.text.slice(lead[0].length).trim()
+    hint='I left out “'+lead[0].trim()+'”. Say “keep original” to restore it.'
+  }
+  note.literal=true
+  const question=(hint?hint+' ':'')+'“'+note.text+'” Save, edit, continue, or polish?'
+  promptNote(note,question)
+}
+function handleNote(turn,raw,s,decision){
+  const note=turn.note
+  const input=raw.trim().replace(/^(?:hey )?orbit\b[,!. ]*/i,'')
+  if(/^(?:cancel|cancel it|cancel note|discard it|discard note|never mind|nevermind)$/.test(s)||(!note.capturing&&decision==='no'&&s!=='no')){
+    clearProposal();return reply('Cancelled. Your notebook is unchanged.')
+  }
+  if(turn.polishing){
+    if(/^(?:keep original|keep the original|stop|undo)$/.test(s))return reviewNote(note,'Kept your wording.')
+    return
+  }
+  if(/^(?:start over|start again|redo note)$/.test(s))
+    return promptNote({...note,text:'',capturing:true,literal:false,untrimmed:null},'What should the new version say?')
+  if(note.capturing){
+    if(/^(?:review note|review the note|end note|finish note|done dictating|save note|save it|done)$/.test(s))return reviewNote(note)
+    note.text=[note.text,raw.trim()].filter(Boolean).join(' ')
+    if(!spokenInput)return reviewNote(note)
+    noteActivity(turn)
+    return
+  }
+  if(/^(?:yes|yes please|yes save it|yes save the note|confirm|confirmed|save|save it|save note|save this note|save the note|save changes|go ahead)$/.test(s)){
+    if(note.index!==undefined){
+      const list=notes()
+      if(list[note.index]!==note.original){clearProposal();return reply('That note changed. Please reopen it before editing.')}
+      list[note.index]=note.text
+      localStorage.orbitNotes=JSON.stringify(list);renderNotes()
+    }else saveNote(note.text)
+    clearProposal();return finishAction(note.index===undefined?'Saved in your notebook.':'Updated your note.')
+  }
+  if(/^(?:keep original|keep the original|restore original)$/.test(s)&&note.untrimmed)
+    return reviewNote({...note,text:note.untrimmed,untrimmed:null})
+  if(/^(?:continue|keep going|add more|continue dictating)$/.test(s))
+    return promptNote({...note,capturing:true},'Go ahead. I’ll add to the note.')
+  if(/^(?:polish|polish it|polish the note|polish my note|clean it up|clean up the note|make it clearer)$/.test(s))return polishNote(turn)
+  if(/^(?:no|edit|edit it|edit note|edit the note|change it|change the note)$/.test(s))
+    return promptNote(note,'Say “change Friday to Monday”, “add” followed by more words, or “start over”.')
+  const correction=input.match(/^(?:change|replace) (.+?) (?:to|with) (.+)$/i)
+  let text=note.text
+  if(correction){
+    const old=correction[1].trim()
+    const pattern=new RegExp('(?<![\\p{L}\\p{N}])'+old.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}\\p{N}])','giu')
+    const matches=[...text.matchAll(pattern)]
+    if(matches.length!==1)return promptNote(note,'I need one matching phrase. Try a longer phrase or say “read it back”.')
+    text=text.replace(pattern,()=>correction[2].replace(/[.!?]$/,''))
+  }else if(/^(?:add|append) .+/i.test(input))text+=' '+input.replace(/^(?:add|append) /i,'')
+  else if(/^(?:make it say|replace the note with) .+/i.test(input))text=input.replace(/^(?:make it say|replace the note with) /i,'')
+  else return reviewNote(note,/^(?:read it back|repeat|review note)$/.test(s)?'':'Say “edit” for options, or “continue” to add more.')
+  return reviewNote({...note,text,untrimmed:null})
+}
+
+async function polishNote(turn){
+  const note=turn.note, original=note.text
+  if(turn.polishing)return
+  if(original.length>4500)return promptNote(note,'That note is too long for one AI edit. You can save it as written or edit a shorter section.')
+  turn.polishing=true
+  armDeadline(90000)
+  $('#question').textContent='Polishing your note… Say “keep original” to stop.'
+  $('#yes').disabled=true
+  const result=await mac('ask','Edit this dictated note for clarity and punctuation. Keep the writer’s meaning, facts, names, and first person voice. Remove only obvious speech-recognition filler. Do not add facts. Return only the edited note.\n\n'+original)
+  if(pending!==turn||turn.note!==note)return
+  turn.polishing=false
+  $('#yes').disabled=false
+  const revised=String(result||'').trim()
+  if(!revised||unavailable(revised)||revised.length>original.length*2+250){
+    return promptNote(note,'The edit was unavailable. Your original note is unchanged.')
+  }
+  reviewNote({...note,text:revised,untrimmed:original},'Here is a suggested edit. Say “keep original” to undo it.')
 }

@@ -11,6 +11,7 @@
 <form id="editor"><textarea rows="2" id="entry" aria-label="Task or note" required></textarea><div id="timing"><label>Due time <input type="datetime-local" id="due" step="any"></label><label><input type="checkbox" id="star"> Priority</label></div>
 <div class="row"><button id="save" class="primary">Add task</button><button type="button" hidden id="cancel">Cancel</button></div></form>
 <input id="search" placeholder="Search this list" type="search" aria-label="Search this list">
+<select id="filter" aria-label="Filter tasks"><option value="all">All tasks</option><option value="open">Open</option><option value="today">Due today</option><option value="late">Overdue</option><option value="star">Priority</option><option value="done">Completed</option></select>
 <div id="list"></div></main>
 <footer>Saved on this device. Due times are visual cues only.<br><span id="offline"></span></footer>
 <dialog id="sheet"><div class="row"><h2>My Orbit</h2><button id="close">Done</button></div>

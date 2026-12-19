@@ -30,15 +30,16 @@ enum LocalServices {
         return nil
     }
 
-    @MainActor static func agenda() async ->String {
+    @MainActor static func agenda(tomorrow:Bool=false) async ->String {
         let store=EKEventStore()
         do {
             guard try await store.requestFullAccessToEvents() else{return "Calendar access is off."}
-            let now=Date(),cal=Calendar.current
+            let cal=Calendar.current
+            let now=tomorrow ? cal.startOfDay(for:cal.date(byAdding:.day,value:1,to:Date())!) : Date()
             guard let end=cal.date(byAdding:.day,value:1,to:cal.startOfDay(for:now)) else{return ""}
             let predicate=store.predicateForEvents(withStart:now,end:end,calendars:nil)
             let events=store.events(matching:predicate).filter{$0.status != .canceled && $0.endDate>now}.sorted{$0.startDate<$1.startDate}
-            if events.isEmpty{return "No more calendar events today."}
+            if events.isEmpty{return tomorrow ? "No events tomorrow." : "No more calendar events today."}
             return events.prefix(5).map { item in
                 let time=item.isAllDay ? "all day":(item.startDate<now ? "underway":item.startDate.formatted(date:.omitted,time:.shortened))
                 return String((item.title ?? "Event").prefix(100))+", "+time
